@@ -705,3 +705,7 @@ four sat above it. Only the newest page's count answers the question "is there u
 ## License
 
 Apache License 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Copyright 2026 Arcada Labs.
+
+---
+
+Built by [Arcada Labs](https://arcadalabs.com/?utm_source=github&utm_medium=readme&utm_campaign=kijito-inbox-monitor).
