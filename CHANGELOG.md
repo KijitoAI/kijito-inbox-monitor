@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- README: the Claude Code consumer is the kijito-tools inbox waiter run with background Bash (no time
+  limit); the Monitor tool stops every watch after 30 minutes, so its recipe no longer says
+  `persistent=true`, and its filter now includes `still_unread`. The token section links the account page
+  (https://kijito.ai/account, API keys) and sign-up.
+
 ## [0.6.2]
 
 A zero-dependency (Python standard library only) watcher that wakes a running agent when new Kijito inbox

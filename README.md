@@ -28,7 +28,8 @@ watcher only rings the doorbell.
 ## Authentication
 
 A Kijito API token is required. Provide it via the `KIJITOMON_TOKEN` environment variable or `--token-file`.
-Generate one in your Kijito account settings.
+Create one on your Kijito account page, https://kijito.ai/account, under API keys (no account yet:
+https://kijito.ai/signup).
 
 ```sh
 export KIJITOMON_TOKEN="<your-kijito-api-token>"
@@ -227,16 +228,22 @@ endpoint, or a work queue your loop already drains all work the same way; the FI
 If your harness can stream a command's stdout to your agent as interrupts, point it at the events file (instead
 of `exec-per-event`):
 
-- **Anthropic / Claude Code:** run the tail under the **Monitor tool**, which delivers each line as a live
-  notification that interrupts you. Do **not** use a detached background `tail` from the plain Bash tool: that
-  only captures to a file and never wakes you.
+- **Anthropic / Claude Code:** use the inbox waiter that [kijito-tools](https://github.com/KijitoAI/kijito-tools)
+  installs (`~/.claude/kijito-inbox-wait.py`), run with the Bash tool and `run_in_background: true`:
   ```
-  Monitor(
-    command="tail -n 0 -F ~/.cache/kijito-inbox-monitor/events.testbot.ndjson | grep --line-buffered -E '\"event\": ?\"(new|alert|recovered|state_corrupt|baseline_skipped|seed_ahead|replay_capped|persona_added)\"'",
-    persistent=true)
+  Bash(command="python3 -I ~/.claude/kijito-inbox-wait.py --persona testbot --events ~/.cache/kijito-inbox-monitor/events.testbot.ndjson", run_in_background=true)
   ```
-  The filter matches `new` (mail), `alert`/`recovered` (the source went down / came back), and the producer's
-  five diagnostics - `state_corrupt`, `baseline_skipped`, `seed_ahead`, `replay_capped`, `persona_added` - which
+  It blocks until the first wake-worthy event, prints it and exits, and that exit wakes the session. Each time
+  it wakes you, run the same command again first, then read your inbox. Background Bash has no time limit.
+  Do **not** use a detached background `tail` from the plain Bash tool: that only captures to a file and never
+  wakes you. The **Monitor tool** also delivers each line as a notification, but it stops every watch after
+  30 minutes and has no persistent option, so a Monitor watch must be re-armed each time it ends:
+  ```
+  Monitor(command="tail -n 0 -F ~/.cache/kijito-inbox-monitor/events.testbot.ndjson | grep --line-buffered -E '\"event\": ?\"(new|alert|recovered|state_corrupt|baseline_skipped|seed_ahead|replay_capped|persona_added|still_unread)\"'")
+  ```
+  The filter (the waiter uses the same list) matches `new` (mail), `alert`/`recovered` (the source went down /
+  came back), `still_unread` (mail announced as `new` that is still unread later), and the producer's five
+  diagnostics - `state_corrupt`, `baseline_skipped`, `seed_ahead`, `replay_capped`, `persona_added` - which
   report that something is wrong or surprising and are the whole reason the producer bothers to emit them. It
   skips exactly `armed` and `heartbeat`, which are startup/keepalive ticks, not things to wake on.
 
@@ -247,14 +254,14 @@ of `exec-per-event`):
   > without the closing quote each name becomes a prefix, so a future `alert_suppressed` would wake you by
   > accident while `heartbeat_v2` would not - membership decided by which existing name a new kind happens to
   > start with.
-  > ⚠️ **An earlier version of this README listed only `new|alert|recovered`.** Every diagnostic the producer
-  > added to kill a silent failure was therefore itself silent, because the consumer's filter never learned its
-  > name. If you copied that filter, widen it. A future release replaces this name list with a
+  > ⚠️ **An earlier version of this README listed only `new|alert|recovered`, and a later one left out
+  > `still_unread`.** Every diagnostic the producer added to kill a silent failure was therefore itself silent,
+  > because the consumer's filter never learned its name. If you copied that filter, widen it. A future release replaces this name list with a
   > producer-stamped class you match structurally, so it cannot drift again.
 
   To stay armed **every session
-  without fail**, put that call behind a SessionStart hook so the harness arms it deterministically instead of
-  relying on the agent to remember (and to remember to use Monitor, not a bare tail).
+  without fail**, have a SessionStart hook tell the agent the exact call (the kijito-tools hook does), instead of
+  relying on the agent to remember it (and to remember the waiter, not a bare tail).
 
 - **OpenAI / Codex:** Codex has no streaming-notification tool, so use **`exec-per-event`** (option A) with
   `--exec` calling your Codex notify/session hook.
