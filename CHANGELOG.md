@@ -1,11 +1,17 @@
 # Changelog
 
-## Unreleased
+## [0.6.3]
+
+Documentation only; the watcher is unchanged from 0.6.2.
 
 - README: the Claude Code consumer is the kijito-tools inbox waiter run with background Bash (no time
   limit); the Monitor tool stops every watch after 30 minutes, so its recipe no longer says
   `persistent=true`, and its filter now includes `still_unread`. The token section links the account page
   (https://kijito.ai/account, API keys) and sign-up.
+- Package homepage is https://kijito.ai; the LICENSE carries its copyright line; the README says who built it.
+- Release gate (`scripts/prepublish-gate.sh`): the typography pattern is an alternation, so it no longer
+  fails every line carrying a warning sign or an arrow when the shell's locale is C (the macOS default for
+  scripts); a known-good canary line now proves it in any locale.
 
 ## [0.6.2]
 

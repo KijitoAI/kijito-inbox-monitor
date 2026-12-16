@@ -69,7 +69,11 @@ fi
 
 command -v python3 >/dev/null 2>&1 || { echo "ABORT: python3 is required for the names check." >&2; exit 2; }
 
-TYPOGRAPHY='—|–|[“”‘’]|…'
+# Alternation, never a bracket expression: under a C/POSIX locale (LC_CTYPE=C, the macOS default for a
+# non-interactive shell) grep reads [“”‘’] as a set of single BYTES, and 0xE2 begins all four characters
+# and also the warning sign, the arrows and the stop sign, so every line carrying one of those FAILed
+# (found 2026-12-16: the gate had been red on a Mac since 0.6.2 while CI's UTF-8 locale passed it).
+TYPOGRAPHY='—|–|“|”|‘|’|…'
 # MEMORY IDS - A DECLARED NARROWING. Only the unambiguous double-bracket form is matched. The bare
 # single-bracket form is indistinguishable from a Python integer-list literal (`self.assertEqual(em.new_ids, [1200])` in
 # the test suite), so matching it would force either false positives or skipping whole published files.
@@ -210,6 +214,7 @@ the operator current state pointer, written as lower-case prose
 a mode of 0600, error -32600, readline(65536), M1 and M4 sizes
 Don't, zzcanarynames, canary, alice, bob, carol, 2026-07-24T23:24:43Z
 zzq alone, canary alone, zzq_canary, and Claude Code as a product name
+other symbols the typography rule allows, in any locale: ⚠️ ⛔ → ⇒ ★ ✅
 GOOD
 # Near misses that contain a trigger: a part number, an English word that starts with one, and the
 # product's own hive file names. Assembled from parts so this file does not spell them.
